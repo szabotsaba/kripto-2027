@@ -18,7 +18,10 @@ def encrypt_caesar(plaintext):
 
     Add more implementation details here.
     """
-    raise NotImplementedError  # Your implementation here
+    return ''.join(
+        c if (ord(c) < ord('A') or ord(c) > ord('Z')) else chr((ord(c) - ord('A') + 3) % 26 + ord('A'))
+        for c in plaintext
+    )
 
 
 def decrypt_caesar(ciphertext):
@@ -26,7 +29,10 @@ def decrypt_caesar(ciphertext):
 
     Add more implementation details here.
     """
-    raise NotImplementedError  # Your implementation here
+    return ''.join(
+        c if (ord(c) < ord('A') or ord(c) > ord('Z')) else chr((ord(c) - ord('A') - 3) % 26 + ord('A'))
+        for c in ciphertext
+    )
 
 
 # Vigenere Cipher
@@ -34,17 +40,25 @@ def decrypt_caesar(ciphertext):
 def encrypt_vigenere(plaintext, keyword):
     """Encrypt plaintext using a Vigenere cipher with a keyword.
 
-    Add more implementation details here.
+    Repeat or truncate the keyword to match the plaintext length, then shift
+    each plaintext character by its corresponding keyword character.
     """
-    raise NotImplementedError  # Your implementation here
+    return ''.join(
+        chr((ord(char) - ord('A') + ord(keyword[index % len(keyword)]) - ord('A')) % 26 + ord('A'))
+        for index, char in enumerate(plaintext)
+    )
 
 
 def decrypt_vigenere(ciphertext, keyword):
     """Decrypt ciphertext using a Vigenere cipher with a keyword.
 
-    Add more implementation details here.
+    Repeat or truncate the keyword to match the ciphertext length, then shift
+    each ciphertext character back by its corresponding keyword character.
     """
-    raise NotImplementedError  # Your implementation here
+    return ''.join(
+        chr((ord(char) - ord('A') - (ord(keyword[index % len(keyword)]) - ord('A'))) % 26 + ord('A'))
+        for index, char in enumerate(ciphertext)
+    )
 
 
 # Merkle-Hellman Knapsack Cryptosystem
