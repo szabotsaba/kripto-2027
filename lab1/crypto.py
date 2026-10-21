@@ -61,6 +61,32 @@ def decrypt_vigenere(ciphertext, keyword):
     )
 
 
+# Scytale Cipher
+
+def encrypt_scytale(plaintext, circumference):
+    """Encrypt plaintext using a scytale with the given circumference."""
+    if circumference <= 0:
+        raise ValueError("circumference must be positive")
+
+    return ''.join(plaintext[row::circumference] for row in range(circumference))
+
+
+def decrypt_scytale(ciphertext, circumference):
+    """Decrypt ciphertext using a scytale with the given circumference."""
+    if circumference <= 0:
+        raise ValueError("circumference must be positive")
+
+    plaintext = [''] * len(ciphertext)
+    offset = 0
+    for row in range(circumference):
+        row_length = len(range(row, len(ciphertext), circumference))
+        for column, char in enumerate(ciphertext[offset:offset + row_length]):
+            plaintext[row + column * circumference] = char
+        offset += row_length
+
+    return ''.join(plaintext)
+
+
 # Merkle-Hellman Knapsack Cryptosystem
 
 def generate_private_key(n=8):
