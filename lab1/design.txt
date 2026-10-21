@@ -1,14 +1,14 @@
 Name: <YOUR NAME>
 SUNet: <SUNet ID>
 
-In 1-3 sentences per section, comment on your approach to each of the parts of the assignment. What was your high-level strategy? How did you translate that into code? Did you make use of any Pythonic practices? We want you to reflect on your coding style, and whether you're making full use of the utilities provides.
-
-
 # Caesar Cipher
-
+I apply a three-position shift to ASCII letters, leaving other values unchanged and preserving letter case. The same transformation handles strings, bytes, and bytearrays; a generator avoids building an unnecessary intermediate list, and the result keeps the input type.
 
 # Vigenere Cipher
+I turn the keyword's ASCII letters into a list of numeric shifts, then walk through the message and use a key index that advances only for letters. A shared transformation routine handles encryption and decryption by changing the shift direction, while preserving punctuation and letter case.
 
+# Scytale Cipher
+I use strided slices to collect characters at each circumference offset for encryption, then reconstruct the original positions from the slice lengths during decryption. This works for strings, bytes, and bytearrays, and joining the chunks in the appropriate type preserves binary data.
 
-# Merkle-Hellman Knapsack Cryptosystem
-
+# Railfence Cipher
+I first record the rail for each input position in a list, following the alternating down-and-up pattern. Encryption groups values by rail, while decryption counts the positions per rail and consumes those groups in the recorded pattern; both paths preserve the input type, including binary data.
