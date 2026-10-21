@@ -37,6 +37,26 @@ class CryptoInputTests(unittest.TestCase):
                 console["run_caesar"]()
             self.assertEqual(destination.read_bytes(), encrypt_caesar(plaintext))
 
+    def test_scytale_console_encrypts_from_menu(self):
+        console = runpy.run_path(
+            str(Path(__file__).parents[1] / "crypto-console.py"))
+        answers = iter(("S", "E", "S", "IAMHURTVERYBADLYHELP", "5", "S"))
+        output = io.StringIO()
+        with patch("builtins.input", side_effect=answers), \
+                contextlib.redirect_stdout(output):
+            console["run_suite"]()
+        self.assertIn("IRYYATBHMVAEHEDLURLP", output.getvalue())
+
+    def test_railfence_console_encrypts_from_menu(self):
+        console = runpy.run_path(
+            str(Path(__file__).parents[1] / "crypto-console.py"))
+        answers = iter(("R", "E", "S", "WEAREDISCOVEREDFLEEATONCE", "3", "S"))
+        output = io.StringIO()
+        with patch("builtins.input", side_effect=answers), \
+                contextlib.redirect_stdout(output):
+            console["run_suite"]()
+        self.assertIn("WECRLTEERDSOEEFEAOCAIVDEN", output.getvalue())
+
     def test_caesar_rejects_unsupported_input_type(self):
         with self.assertRaises(TypeError):
             encrypt_caesar(42)
