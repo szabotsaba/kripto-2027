@@ -94,26 +94,21 @@ def get_yes_or_no(prompt, reprompt=None):
     return choice[0] == 'Y'
 
 
-def clean_caesar(text):
-    """Convert text to a form compatible with the preconditions imposed by Caesar cipher"""
-    return text.upper()
-
-
 def clean_vigenere(text):
-    return ''.join(ch for ch in text.upper() if ch.isupper())
+    return text.upper()
 
 
 def run_caesar():
     action = get_action()
     encrypting = action == 'E'
-    data = clean_caesar(get_input(binary=False))
+    data = get_input(binary=True)
 
     print("* Transform *")
     print("{}crypting {} using Caesar cipher...".format('En' if encrypting else 'De', data))
 
     output = (encrypt_caesar if encrypting else decrypt_caesar)(data)
 
-    set_output(output)
+    set_output(output, binary=True)
 
 
 def run_vigenere():

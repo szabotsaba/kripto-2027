@@ -11,28 +11,55 @@ Replace this with a description of the program.
 """
 import utils
 
+
+def _validate_sequence(message, name):
+    if not isinstance(message, (str, bytes, bytearray)):
+        raise TypeError("{} must be str, bytes, or bytearray".format(name))
+
+
+def _shift_ascii_letter(value, shift):
+    if ord('A') <= value <= ord('Z'):
+        return (value - ord('A') + shift) % 26 + ord('A')
+    if ord('a') <= value <= ord('z'):
+        return (value - ord('a') + shift) % 26 + ord('a')
+    return value
+
+
+def _join_chunks(chunks, sequence):
+    if isinstance(sequence, str):
+        return ''.join(chunks)
+    if isinstance(sequence, bytearray):
+        return bytearray().join(chunks)
+    return b''.join(chunks)
+
+
 # Caesar Cipher
 
 def encrypt_caesar(plaintext):
     """Encrypt plaintext using a Caesar cipher.
 
-    Add more implementation details here.
+    Shift ASCII letters by three places, preserving case and other data.
+    Accept bytes-like values so this cipher also works on binary files.
     """
-    return ''.join(
-        c if (ord(c) < ord('A') or ord(c) > ord('Z')) else chr((ord(c) - ord('A') + 3) % 26 + ord('A'))
-        for c in plaintext
-    )
+    _validate_sequence(plaintext, "plaintext")
+    values = map(ord, plaintext) if isinstance(plaintext, str) else plaintext
+    shifted = (_shift_ascii_letter(value, 3) for value in values)
+    if isinstance(plaintext, str):
+        return ''.join(map(chr, shifted))
+    return type(plaintext)(shifted)
 
 
 def decrypt_caesar(ciphertext):
     """Decrypt a ciphertext using a Caesar cipher.
 
-    Add more implementation details here.
+    Reverse the three-place ASCII letter shift used by encrypt_caesar.
     """
-    return ''.join(
-        c if (ord(c) < ord('A') or ord(c) > ord('Z')) else chr((ord(c) - ord('A') - 3) % 26 + ord('A'))
-        for c in ciphertext
-    )
+    _validate_sequence(ciphertext, "ciphertext")
+    values = map(ord, ciphertext) if isinstance(ciphertext, str) else ciphertext
+    shifted = (_shift_ascii_letter(value, -3) for value in values)
+    if isinstance(ciphertext, str):
+        return ''.join(map(chr, shifted))
+    return type(ciphertext)(shifted)
 
 
 # Vigenere Cipher
@@ -40,43 +67,74 @@ def decrypt_caesar(ciphertext):
 def encrypt_vigenere(plaintext, keyword):
     """Encrypt plaintext using a Vigenere cipher with a keyword.
 
-    Repeat or truncate the keyword to match the plaintext length, then shift
-    each plaintext character by its corresponding keyword character.
+    Preserve non-ASCII-letter characters without advancing the key, and
+    preserve the case of ASCII letters. Nonletters in the keyword are ignored.
     """
-    return ''.join(
-        chr((ord(char) - ord('A') + ord(keyword[index % len(keyword)]) - ord('A')) % 26 + ord('A'))
-        for index, char in enumerate(plaintext)
-    )
+    return _transform_vigenere(plaintext, keyword, 1)
 
 
 def decrypt_vigenere(ciphertext, keyword):
     """Decrypt ciphertext using a Vigenere cipher with a keyword.
 
-    Repeat or truncate the keyword to match the ciphertext length, then shift
-    each ciphertext character back by its corresponding keyword character.
+    Preserve non-ASCII-letter characters without advancing the key, and
+    preserve the case of ASCII letters. Nonletters in the keyword are ignored.
     """
-    return ''.join(
-        chr((ord(char) - ord('A') - (ord(keyword[index % len(keyword)]) - ord('A'))) % 26 + ord('A'))
-        for index, char in enumerate(ciphertext)
-    )
+    return _transform_vigenere(ciphertext, keyword, -1)
+
+
+def _transform_vigenere(message, keyword, direction):
+    if not isinstance(message, str):
+        raise TypeError("message must be str")
+    if not isinstance(keyword, str):
+        raise TypeError("keyword must be str")
+    key = [ord(char) - ord('A') for char in keyword.upper()
+           if 'A' <= char <= 'Z']
+    if not key:
+        raise ValueError("keyword must contain at least one ASCII letter")
+
+    transformed = []
+    key_index = 0
+    for char in message:
+        value = ord(char)
+        if ord('A') <= value <= ord('Z'):
+            shifted = (value - ord('A') + direction * key[key_index % len(key)]) % 26
+            transformed.append(chr(shifted + ord('A')))
+            key_index += 1
+        elif ord('a') <= value <= ord('z'):
+            shifted = (value - ord('a') + direction * key[key_index % len(key)]) % 26
+            transformed.append(chr(shifted + ord('a')))
+            key_index += 1
+        else:
+            transformed.append(char)
+    return ''.join(transformed)
 
 
 # Scytale Cipher
 
 def encrypt_scytale(plaintext, circumference):
     """Encrypt plaintext using a scytale with the given circumference."""
+    _validate_sequence(plaintext, "plaintext")
+    if not isinstance(circumference, int) or isinstance(circumference, bool):
+        raise TypeError("circumference must be an integer")
     if circumference <= 0:
         raise ValueError("circumference must be positive")
+    circumference = min(circumference, max(1, len(plaintext)))
 
-    return ''.join(plaintext[row::circumference] for row in range(circumference))
+    return _join_chunks(
+        [plaintext[row::circumference] for row in range(circumference)],
+        plaintext)
 
 
 def decrypt_scytale(ciphertext, circumference):
     """Decrypt ciphertext using a scytale with the given circumference."""
+    _validate_sequence(ciphertext, "ciphertext")
+    if not isinstance(circumference, int) or isinstance(circumference, bool):
+        raise TypeError("circumference must be an integer")
     if circumference <= 0:
         raise ValueError("circumference must be positive")
+    circumference = min(circumference, max(1, len(ciphertext)))
 
-    plaintext = [''] * len(ciphertext)
+    plaintext = [None] * len(ciphertext)
     offset = 0
     for row in range(circumference):
         row_length = len(range(row, len(ciphertext), circumference))
@@ -84,7 +142,72 @@ def decrypt_scytale(ciphertext, circumference):
             plaintext[row + column * circumference] = char
         offset += row_length
 
-    return ''.join(plaintext)
+    if isinstance(ciphertext, str):
+        return ''.join(plaintext)
+    return type(ciphertext)(plaintext)
+
+
+# Railfence Cipher
+
+def _railfence_pattern(message_length, num_rails):
+    """Return the rail index for each character in a railfence message."""
+    if not isinstance(num_rails, int) or isinstance(num_rails, bool):
+        raise TypeError("num_rails must be an integer")
+    if num_rails <= 0:
+        raise ValueError("num_rails must be positive")
+    if num_rails == 1:
+        return [0] * message_length
+
+    pattern = []
+    rail = 0
+    direction = 1
+    for _ in range(message_length):
+        pattern.append(rail)
+        if rail == 0:
+            direction = 1
+        elif rail == num_rails - 1:
+            direction = -1
+        rail += direction
+
+    return pattern
+
+
+def encrypt_railfence(plaintext, num_rails):
+    """Encrypt plaintext by writing it diagonally across the given rails."""
+    _validate_sequence(plaintext, "plaintext")
+    pattern = _railfence_pattern(len(plaintext), num_rails)
+    rails = [[] for _ in range(max(pattern, default=0) + 1)]
+    for char, rail in zip(plaintext, pattern):
+        rails[rail].append(char)
+    if isinstance(plaintext, str):
+        return ''.join(''.join(rail) for rail in rails)
+    return type(plaintext)(char for rail in rails for char in rail)
+
+
+def decrypt_railfence(ciphertext, num_rails):
+    """Decrypt a railfence ciphertext using the given number of rails."""
+    _validate_sequence(ciphertext, "ciphertext")
+    pattern = _railfence_pattern(len(ciphertext), num_rails)
+    rail_count = max(pattern, default=0) + 1
+    rail_lengths = [0] * rail_count
+    for rail in pattern:
+        rail_lengths[rail] += 1
+
+    rails = []
+    offset = 0
+    for rail_length in rail_lengths:
+        rails.append(ciphertext[offset:offset + rail_length])
+        offset += rail_length
+
+    rail_positions = [0] * rail_count
+    plaintext = []
+    for rail in pattern:
+        plaintext.append(rails[rail][rail_positions[rail]])
+        rail_positions[rail] += 1
+
+    if isinstance(ciphertext, str):
+        return ''.join(plaintext)
+    return type(ciphertext)(plaintext)
 
 
 # Merkle-Hellman Knapsack Cryptosystem
@@ -167,4 +290,3 @@ def decrypt_mh(message, private_key):
     @return bytearray or str of decrypted characters
     """
     raise NotImplementedError  # Your implementation here
-
