@@ -4,8 +4,8 @@ File: crypto.py
 ---------------
 Assignment 1: Cryptography
 Course: CS 41
-Name: <YOUR NAME>
-SUNet: <SUNet ID>
+Name: Szabo Csaba
+ID: scim2301
 
 Replace this with a description of the program.
 """
@@ -83,8 +83,7 @@ def decrypt_vigenere(ciphertext, keyword):
 
 
 def _transform_vigenere(message, keyword, direction):
-    if not isinstance(message, str):
-        raise TypeError("message must be str")
+    _validate_sequence(message, "message")
     if not isinstance(keyword, str):
         raise TypeError("keyword must be str")
     key = [ord(char) - ord('A') for char in keyword.upper()
@@ -92,21 +91,23 @@ def _transform_vigenere(message, keyword, direction):
     if not key:
         raise ValueError("keyword must contain at least one ASCII letter")
 
+    values = map(ord, message) if isinstance(message, str) else message
     transformed = []
     key_index = 0
-    for char in message:
-        value = ord(char)
+    for value in values:
         if ord('A') <= value <= ord('Z'):
             shifted = (value - ord('A') + direction * key[key_index % len(key)]) % 26
-            transformed.append(chr(shifted + ord('A')))
+            transformed.append(shifted + ord('A'))
             key_index += 1
         elif ord('a') <= value <= ord('z'):
             shifted = (value - ord('a') + direction * key[key_index % len(key)]) % 26
-            transformed.append(chr(shifted + ord('a')))
+            transformed.append(shifted + ord('a'))
             key_index += 1
         else:
-            transformed.append(char)
-    return ''.join(transformed)
+            transformed.append(value)
+    if isinstance(message, str):
+        return ''.join(map(chr, transformed))
+    return type(message)(transformed)
 
 
 # Scytale Cipher

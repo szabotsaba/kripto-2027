@@ -55,6 +55,15 @@ class CryptoInputTests(unittest.TestCase):
         self.assertEqual(decrypt_vigenere(ciphertext, "Lemon"),
                          "Attack, at dawn!")
 
+    def test_vigenere_encrypts_arbitrary_bytes(self):
+        plaintext = bytes(range(256))
+        ciphertext = encrypt_vigenere(plaintext, "KEY")
+        self.assertEqual(decrypt_vigenere(ciphertext, "KEY"), plaintext)
+        self.assertEqual(encrypt_vigenere(b"Az \x00\xff", "KEY"),
+                         b"Kd \x00\xff")
+        self.assertIsInstance(encrypt_vigenere(bytearray(b"Ab\x00"), "KEY"),
+                              bytearray)
+
     def test_vigenere_validates_keyword(self):
         for keyword in ("", "123 !"):
             with self.subTest(keyword=keyword):
@@ -63,7 +72,7 @@ class CryptoInputTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             decrypt_vigenere("MESSAGE", None)
         with self.assertRaises(TypeError):
-            encrypt_vigenere(b"MESSAGE", "KEY")
+            encrypt_vigenere(42, "KEY")
 
     def test_existing_vigenere_vectors(self):
         vector_file = Path(__file__).with_name("vigenere-tests.txt")

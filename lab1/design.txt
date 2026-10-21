@@ -1,11 +1,11 @@
-Name: <YOUR NAME>
-SUNet: <SUNet ID>
+Name: Szabo Csaba
+ID: scim2301
 
 # Caesar Cipher
 I apply a three-position shift to ASCII letters, leaving other values unchanged and preserving letter case. The same transformation handles strings, bytes, and bytearrays; a generator avoids building an unnecessary intermediate list, and the result keeps the input type.
 
 # Vigenere Cipher
-I turn the keyword's ASCII letters into a list of numeric shifts, then walk through the message and use a key index that advances only for letters. A shared transformation routine handles encryption and decryption by changing the shift direction, while preserving punctuation and letter case.
+I turn the keyword's ASCII letters into a list of numeric shifts, then walk through the message and use a key index that advances only for letters. A shared transformation routine handles encryption and decryption by changing the shift direction, preserving punctuation and letter case, and supporting bytes and bytearrays by shifting ASCII letters only.
 
 # Scytale Cipher
 I use strided slices to collect characters at each circumference offset for encryption, then reconstruct the original positions from the slice lengths during decryption. This works for strings, bytes, and bytearrays, and joining the chunks in the appropriate type preserves binary data.
